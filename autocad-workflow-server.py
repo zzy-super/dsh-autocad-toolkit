@@ -40,7 +40,7 @@ except Exception:  # noqa: BLE001
     except Exception:  # noqa: BLE001
         pass
 
-for _s in (sys.stdout, sys.stderr):
+for _s in (sys.stdin, sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8", errors="replace")
     except Exception:
