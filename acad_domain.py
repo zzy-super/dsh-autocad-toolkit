@@ -362,14 +362,14 @@ def sheet_lisp(size="A3", with_title=True, fields=None, landscape=True):
                 parts.append(" (entmake (list '(0 . \"TEXT\") '(8 . \"标题栏\") "
                              "(cons 7 (if (tblsearch \"STYLE\" \"DSH_GB\") \"DSH_GB\" \"Standard\"))"
                              " (cons 1 " + q(label) + ") (cons 10 " +
-                             P3(tx + cx + 1.2, ty + cy + ch - 3.4) +
-                             ") (cons 40 2.5)))")
+                             P3(tx + cx + 1.2, ty + cy + ((ch - 6.6) if str(vals.get(key, "") or "") else ((ch - 6.0) / 2.0))) +
+                             ") (cons 40 6.0)))")
             val = str(vals.get(key, "") or "")
             if val:
                 parts.append(" (entmake (list '(0 . \"TEXT\") '(8 . \"标题栏\") "
                              "(cons 7 (if (tblsearch \"STYLE\" \"DSH_GB\") \"DSH_GB\" \"Standard\"))"
                              " (cons 1 " + q(val) + ") (cons 10 " +
-                             P3(tx + cx + 1.5, ty + cy + 1.6) +
+                             P3(tx + cx + 1.5, ty + cy + ((ch - 6.0 - vh) / 2.0 if label else (ch - vh) / 2.0)) +
                              ") (cons 40 " + f(vh) + ")))")
     parts.append(" (princ))")
     return "\n".join(parts)
@@ -421,7 +421,7 @@ def xdata_attach(var, pairs):
 
 
 def symbol_insert_lisp(name, x, y, rot=0.0, scale=1.0, layer=None, label="",
-                       label_h=2.5, label_dy=None, attrs=(), values=None,
+                       label_h=5.0, label_dy=None, attrs=(), values=None,
                        meta_tag=None):
     if name not in SYMBOLS:
         raise ValueError("unknown symbol '" + str(name) + "'")
@@ -536,7 +536,7 @@ def annotate_lisp(items):
         elif kind == "leader":
             pts = it["pts"]
             tx = it.get("text", "")
-            th = it.get("h", 3.5)
+            th = it.get("h", 6.0)
             parts.append("(entmake (list '(0 . \"LWPOLYLINE\") '(100 . \"AcDbEntity\") "
                          "'(100 . \"AcDbPolyline\") (cons 8 " + q(layer) + ") (cons 90 " +
                          str(len(pts)) + ") '(70 . 0)" +
@@ -578,7 +578,7 @@ def annotate_lisp(items):
 # -------------------------------------------------------------------- table
 
 def native_table_lisp(x, y, headers, rows, col_w=None, row_h=7.0, layer="文字",
-                      title=None):
+                      title=None, text_h=4.0):
     """A real ACAD_TABLE, not ruled lines.
 
     A native table is a single object: double-click editing, a table style, and
@@ -609,23 +609,28 @@ def native_table_lisp(x, y, headers, rows, col_w=None, row_h=7.0, layer="文字"
     r0 = 0
     if title:
         parts.append(" (vla-settext t 0 0 " + q(str(title)) + ")")
+        parts.append(" (vl-catch-all-apply 'vla-settextheight (list t 0 0 " + f(text_h) + "))")
         parts.append(" (vl-catch-all-apply 'vla-mergecells (list t 0 0 0 " +
                      str(ncol - 1) + "))")
         r0 = 1
     for c, h in enumerate(headers):
         parts.append(" (vla-settext t " + str(r0) + " " + str(c) + " " +
                      q(str(h)) + ")")
+        parts.append(" (vl-catch-all-apply 'vla-settextheight (list t " + str(r0) + " " +
+                     str(c) + " " + f(text_h) + "))")
     for ri, row in enumerate(rows, start=r0 + 1):
         for ci, cell in enumerate(row[:ncol]):
             parts.append(" (vla-settext t " + str(ri) + " " + str(ci) + " " +
                          q(str(cell)) + ")")
+            parts.append(" (vl-catch-all-apply 'vla-settextheight (list t " + str(ri) + " " +
+                         str(ci) + " " + f(text_h) + "))")
     parts.append(" (vla-put-regeneratetableSuppressed t :vlax-false)")
     parts.append(" (princ))")
     return "\n".join(parts)
 
 
 def table_lisp(x, y, headers, rows, col_w=None, row_h=7.0, layer="文字",
-               text_h=2.8, title=None):
+               text_h=6.0, title=None):
     """A ruled table growing upward from (x, y) - BOM / 设备表 / 材料表."""
     ncol = len(headers)
     if col_w is None:

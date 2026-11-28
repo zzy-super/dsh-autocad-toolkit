@@ -174,11 +174,15 @@ def px_to_units(rows, size, view):
     return out
 
 
-def compare(current_png, name, view=None):
+def compare(current_png, name, view=None, threshold=None, min_px=None, min_pct=None):
     """Diff a capture against its approved baseline.
 
     `view` maps pixels back to drawing units: {"center": (cx, cy), "size": h,
     "w": px, "h": px}. Without it the answer stays in pixels.
+
+    `threshold` (0-255 per channel) and `min_px` (noise floor in pixels) can be
+    lowered for fine work: threshold=6 catches a one-shade antialias change,
+    min_px=0 reports it instead of calling it noise.
     """
     import numpy as np
     from PIL import ImageChops, Image
@@ -196,29 +200,32 @@ def compare(current_png, name, view=None):
     if a.size != b.size:
         b = b.resize(a.size)
 
+    thr = int(THRESHOLD if threshold is None else max(0, min(255, int(threshold))))
+    floor = int(NOISE_PX if min_px is None else max(0, int(min_px)))
     diff = ImageChops.difference(a, b)
     arr = np.asarray(diff).max(axis=2)
-    changed = int((arr > THRESHOLD).sum())
+    changed = int((arr > thr).sum())
     total = arr.size
     pct = 100.0 * changed / total if total else 0.0
 
     result = {"have_baseline": True, "baseline": name, "changed_px": changed,
-              "changed_pct": round(pct, 3), "threshold": THRESHOLD,
-              "noise": changed < NOISE_PX,
+              "changed_pct": round(pct, 3), "threshold": thr,
+              "noise_floor": floor, "min_pct": float(min_pct or 0.0),
+              "noise": (changed < floor) or (pct < float(min_pct or 0.0)),
               "size": a.size, "regions": [], "bbox_px": None}
 
-    if changed < NOISE_PX:
+    if changed < floor:
         # A rerender is not bit-identical: the crosshair and UCS icon antialias
         # differently each time. Treating a handful of pixels as "changed" would
         # train the caller to ignore the verdict.
         result["bbox_px"] = None
         return result
 
-    ys, xs = np.where(arr > THRESHOLD)
+    ys, xs = np.where(arr > thr)
     bbox = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
     result["bbox_px"] = bbox
 
-    mask = Image.fromarray(((arr > THRESHOLD) * 255).astype("uint8"))
+    mask = Image.fromarray(((arr > thr) * 255).astype("uint8"))
     result["regions"] = _components(mask, a.size)
 
     if view:

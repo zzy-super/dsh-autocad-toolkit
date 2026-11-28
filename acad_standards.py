@@ -36,7 +36,7 @@ def D(x, y, r=0.45):
     return ("D", (x, y), r)
 
 
-def TX(s, x, y, h=2.5):
+def TX(s, x, y, h=5.0):
     return ("TX", s, (x, y), h)
 
 
@@ -99,7 +99,7 @@ TEXT_STYLES = [
 
 # dimension style variables for a GB-like mechanical/schematic look
 DIM_VARS = {
-    "DIMTXT": 3.5,     # 尺寸数字高
+    "DIMTXT": 6.0,     # 尺寸数字高
     "DIMASZ": 3.0,     # 箭头长度
     "DIMEXE": 1.5,     # 尺寸界线超出尺寸线
     "DIMEXO": 1.0,     # 尺寸界线起点偏移
@@ -144,20 +144,20 @@ TITLE_LINES = [
 
 # (field key, label, x, y, w, h, value height)
 TITLE_CELLS = [
-    ("unit", "单位名称", 0, 42, 106, 14, 5.0),
-    ("dwg_no", "图号", 106, 42, 74, 14, 3.5),
-    ("designed", "设计", 0, 28, 14, 14, 2.5),
-    ("designed_sign", "", 12, 28, 40, 14, 3.5),
-    ("designed_date", "", 52, 28, 54, 14, 3.5),
-    ("title", "图名", 106, 14, 74, 28, 5.0),
-    ("checked", "审核", 0, 14, 14, 14, 2.5),
-    ("checked_sign", "", 12, 14, 40, 14, 3.5),
-    ("checked_date", "", 52, 14, 54, 14, 3.5),
-    ("approved", "批准", 0, 0, 14, 14, 2.5),
-    ("approved_sign", "", 12, 0, 40, 14, 3.5),
-    ("approved_date", "", 52, 0, 54, 14, 3.5),
-    ("scale", "比例", 106, 0, 37, 14, 3.5),
-    ("material", "材料", 143, 0, 37, 14, 3.5),
+    ("unit", "单位名称", 0, 42, 106, 14, 6.0),
+    ("dwg_no", "图号", 106, 42, 74, 14, 6.0),
+    ("designed", "设计", 0, 28, 14, 14, 6.0),
+    ("designed_sign", "", 12, 28, 40, 14, 6.0),
+    ("designed_date", "", 52, 28, 54, 14, 6.0),
+    ("title", "图名", 106, 14, 74, 28, 6.0),
+    ("checked", "审核", 0, 14, 14, 14, 6.0),
+    ("checked_sign", "", 12, 14, 40, 14, 6.0),
+    ("checked_date", "", 52, 14, 54, 14, 6.0),
+    ("approved", "批准", 0, 0, 14, 14, 6.0),
+    ("approved_sign", "", 12, 0, 40, 14, 6.0),
+    ("approved_date", "", 52, 0, 54, 14, 6.0),
+    ("scale", "比例", 106, 0, 37, 14, 6.0),
+    ("material", "材料", 143, 0, 37, 14, 6.0),
 ]
 
 # ------------------------------------------------------------------ symbols

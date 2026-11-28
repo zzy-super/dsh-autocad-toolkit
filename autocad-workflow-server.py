@@ -552,6 +552,12 @@ TOOLS = [
                             "description": "Store this shot as the approved baseline for `baseline`"},
                 "diff": {"type": "boolean", "default": False,
                          "description": "Compare against the baseline and report where pixels changed, in drawing units"},
+                "diff_threshold": {"type": "integer", "default": 24,
+                                   "description": "Per-channel difference (0-255) that counts as changed; lower is more sensitive (6 catches a one-shade change)"},
+                "diff_min_px": {"type": "integer", "default": 40,
+                                "description": "Noise floor in pixels; 0 reports every changed pixel"},
+                "diff_min_pct": {"type": "number", "default": 0.0,
+                                 "description": "Treat changes below this percentage as noise (0.1 = one part in a thousand)"},
                 "ocr": {"type": "boolean", "default": False,
                         "description": "Read the text in the capture with Windows OCR and report it with drawing coordinates"},
                 "ocr_limit": {"type": "integer", "default": 40,
@@ -1461,7 +1467,10 @@ def _capture_post(path, hwnd, size, a, stem, note):
         except (ToolError, ValueError):
             view = None
         try:
-            res = ACV.compare(path, base, view)
+            res = ACV.compare(path, base, view,
+                            threshold=a.get("diff_threshold"),
+                            min_px=a.get("diff_min_px"),
+                            min_pct=a.get("diff_min_pct"))
             if not res.get("have_baseline"):
                 note += ("\nno baseline '" + base + "' yet - approve this shot with "
                          "approve=true")
