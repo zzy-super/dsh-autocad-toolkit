@@ -1,6 +1,6 @@
 # dsh-autocad-toolkit
 
-用聊天驱动 **AutoCAD 2025**，按 GB 制图标准干活，并用**结构判决**证明改对了——不是截图看一眼，而是「移动 +100.000 mm」这种精确结论。
+用聊天驱动 **AutoCAD 2025**，按 GB 制图标准干活，并用**结构判决**证明改对了——不是截图看一眼，而是「移动 +0.001 mm」这种精确结论。
 
 > ⚠️ **先读 [DISCLAIMER.md](DISCLAIMER.md)（免责声明）**。
 > 这套工具会真实**修改、删除**图纸实体，批量写入会覆盖文件，`autocad_run` 能执行任意 AutoLISP。
@@ -89,9 +89,9 @@ powershell -ExecutionPolicy Bypass -File .\uninstall.ps1     # 从 profile 移�
 改完验收（结构级，不靠眼睛）：
 
 ```text
-autocad_edit   op=move handles=["2F"] delta=[100,0]
+autocad_edit   op=move handles=["2F"] delta=[0.001,0]
 autocad_sentry action=verdict label=base
-→ GEOMETRY_MOVED (+100.000 mm)   verdict=2
+→ GEOMETRY_MOVED (+0.001 mm)   verdict=2
 ```
 
 出图与批量：
@@ -151,7 +151,7 @@ autocad_headless mode=write path=D:\dwg lisp="(progn ...)"   # 写副本，原�
 ## 更新记录（1.0.0）
 
 - **图纸文字**：标题栏标签与字段统一 6 mm 并垂直居中；`ACAD_TABLE` 单元格逐格 `SetTextHeight`，设备表字号与标题栏一致
-- **像素门可调**：新增 `diff_threshold` / `diff_min_px` / `diff_min_pct`，报告精确到 0.001%，0.2 mm 位移即为 `0.017%`
+- **判决精度到 0.001 mm**：结构判决按 3 位小数比坐标，实测挪 0.001 mm 即报 `dx=+0.001`；像素门另可调 `diff_threshold` / `diff_min_px` / `diff_min_pct`（报告精确到 0.001%）
 - **中文参数**：stdin / stdout 强制 UTF-8，不再受系统代码页影响
 - **无头批量**：`accoreconsole` 自动发现（`DSH_ACCORE` → `acad.exe` 同目录 → Autodesk 安装根）
 

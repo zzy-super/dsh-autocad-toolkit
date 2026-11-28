@@ -208,7 +208,7 @@ checks. A verdict re-reads the drawing, diffs it and classifies:
 | `CONNECTIVITY_BROKEN` | 3 | a wire stopped landing on its ports |
 | `TEXT_LOST` | 3 | text degraded to `???` |
 
-Because it judges the drawing database rather than pixels, "moved +100.000 mm" is
+Because it judges the drawing database rather than pixels, "moved +0.001 mm" is
 exact, and the connectivity regression is caught even when the picture still
 looks fine — which is precisely the failure mode that started this.
 
