@@ -118,7 +118,7 @@ autocad_headless mode=write path=D:\dwg lisp="(progn ...)"   # 写副本，原�
 | `autocad_recognize` | 结构识别：census、符号与标签配对、异常清单、连通性检查 |
 | `autocad_edit` | move / copy / array / rotate / scale / mirror / erase / offset / setprop / settext |
 | `autocad_layer` | 建 / 设 / 改名 / 移动实体 / 删 |
-| `autocad_capture` | PrintWindow 截图（不抢焦点）+ bbox 放大 + OCR + 像素门 diff |
+| `autocad_capture` | PrintWindow 截图（不抢焦点）+ bbox 放大 + OCR + 像素门 diff（阈值/噪声门/百分比门可调） |
 | `autocad_sentry` | 结构快照 / 判决 / 列表，9 种判决与 0/2/3 退出码 |
 | `autocad_run` | 逃生口：任意 AutoLISP 或命令（进程内求值 2.7 ms） |
 | `autocad_headless` | accoreconsole：lint 只读体检、batch 写副本，约 0.5 s/图 |
@@ -139,14 +139,21 @@ autocad_headless mode=write path=D:\dwg lisp="(progn ...)"   # 写副本，原�
 
 ## 能力清单
 
-- **GB 图纸标准**：三专业图层、文字样式、`DSH_DIM` 标注样式、线型；A0–A4 图框 + 180×56 标题栏并可填字段
+- **GB 图纸标准**：三专业图层、文字样式、`DSH_DIM` 标注样式、线型；A0–A4 图框 + 180×56 标题栏并可填字段（标题栏字高 6 mm、上下居中，表格单元格字高同为 6 mm）
 - **端口路由**：从端口方向进出，`stub` 不超过跨距 1/3，布线不会贴歪
 - **真表格**：`ACAD_TABLE` 可双击编辑，数据提取能读到；API 被拒时退回画线表格
 - **块属性**：位号/管号/型号写在属性里，`ATTEDIT` 和 BOM 都能看见
 - **块生命周期**：块名带内容哈希，重定义不会污染旧图
 - **结构判决**：`NO_CHANGE` / `ANNOTATION_ONLY` / `GEOMETRY_MOVED` / `GEOMETRY_CHANGED` / `STRUCTURE_ADDED` / `STRUCTURE_REMOVED` / `LAYER_CHANGED` / `CONNECTIVITY_BROKEN` / `TEXT_LOST`
-- **像素门**：结构看不见的问题（标签偏移、颜色/线宽）用 capture diff 补，变化区域换算回图纸坐标
+- **像素门**：结构看不见的问题（标签偏移、颜色/线宽）用 capture diff 补，变化区域换算回图纸坐标；`diff_threshold` / `diff_min_px` / `diff_min_pct` 三个参数可按需调灵敏度，报告精确到 0.001%
 - **无头批量**：`accoreconsole` 跑 lint 与 batch，原件不动，输出目录单独放
+
+## 更新记录（1.0.0）
+
+- **图纸文字**：标题栏标签与字段统一 6 mm 并垂直居中；`ACAD_TABLE` 单元格逐格 `SetTextHeight`，设备表字号与标题栏一致
+- **像素门可调**：新增 `diff_threshold` / `diff_min_px` / `diff_min_pct`，报告精确到 0.001%，0.2 mm 位移即为 `0.017%`
+- **中文参数**：stdin / stdout 强制 UTF-8，不再受系统代码页影响
+- **无头批量**：`accoreconsole` 自动发现（`DSH_ACCORE` → `acad.exe` 同目录 → Autodesk 安装根）
 
 ## 版本对应
 

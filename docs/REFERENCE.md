@@ -539,12 +539,26 @@ need to reason. The design follows `ue_judge` — structure first, and only when
 the structure is unchanged or the change is unexplained does the render get
 compared, with the answer mapped back into drawing units.
 
-Two constants carry the honesty:
+Three knobs carry the honesty, and all three are per-call:
 
-* `THRESHOLD = 24` per channel, so an antialiased edge does not count.
-* `NOISE_PX = 40`, because a rerender is never bit-identical — the crosshair and
-  UCS icon move a few pixels every time, and treating that as "changed" trains
-  the caller to ignore the verdict.
+* `diff_threshold` — per-channel difference (0-255) that counts as changed.
+  Default `24`, so an antialiased edge does not count; `6` catches a one-shade
+  change, `1` is the practical floor.
+* `diff_min_px` — noise floor in pixels. Default `40`, because a rerender is
+  never bit-identical (crosshair, UCS icon move a few pixels); `0` reports every
+  changed pixel.
+* `diff_min_pct` — treat a change below this percentage of the frame as noise.
+  Default `0`; `0.1` is a "one part in a thousand" gate.
+
+The report itself is precise to `0.001%` of the frame and the changed bbox is
+mapped back to drawing units, so a 0.2 mm nudge reads as `0.017% (622 px)` at the
+defaults, and `0.024% (898 px)` once the gate is opened:
+
+```
+$ autocad_capture diff=true baseline=valve_area diff_threshold=6 diff_min_px=0 diff_min_pct=0.1
+diff vs 'valve_area': 0.024% changed (898 px)
+  changed region: (133.3,136.1)-(160.8,141.0) drawing units
+```
 
 Both capture paths (PrintWindow and the screen-grab fallback) run the same
 post-processing; before that fix the fallback silently skipped cropping, the
