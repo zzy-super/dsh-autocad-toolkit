@@ -1,0 +1,19 @@
+# Inserts the AutoCAD 2025 bridge. Tools show up as mcp__autocadworkflow__<tool>.
+#
+# install.ps1 fills in the python path, the repository path and the acad.exe
+# path below; a manual install can edit the three placeholders itself.
+- insert:
+    - id: mcp-autocad-workflow
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: autocadworkflow
+        transport: stdio
+        command: '{{PYTHON}}'
+        args:
+          - '{{INSTALL_DIR}}\autocad-workflow-server.py'
+        env:
+          PYTHONUTF8: '1'
+          DSH_ACAD_PROFILE: desktop
+          DSH_ACAD_EXE: '{{ACAD_EXE}}'
+        toolCallTimeoutMs: 900000
+        failOnStartupError: false

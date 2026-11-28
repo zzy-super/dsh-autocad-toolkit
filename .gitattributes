@@ -1,0 +1,6 @@
+# keep the repository LF everywhere; drawings and images stay binary
+* text=auto eol=lf
+*.dwg binary
+*.png binary
+*.jpg binary
+*.ico binary

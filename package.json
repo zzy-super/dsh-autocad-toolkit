@@ -1,0 +1,46 @@
+{
+  "name": "dsh-autocad-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DeepSeek Harness plugin: drive AutoCAD 2025 with GB drafting standards — 18 MCP tools, 52 symbols, port routing, structural sentinel, BOM and PDF output.",
+  "icon": "./icon.svg",
+  "license": "MIT",
+  "author": "zzy-super",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zzy-super/dsh-autocad-toolkit.git"
+  },
+  "homepage": "https://github.com/zzy-super/dsh-autocad-toolkit#readme",
+  "bugs": {
+    "url": "https://github.com/zzy-super/dsh-autocad-toolkit/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "autocad",
+    "cad",
+    "gb",
+    "mcp"
+  ],
+  "files": [
+    "autocad-workflow-server.py",
+    "acad_*.py",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "DISCLAIMER.md",
+    "LICENSE",
+    "install.ps1",
+    "verify.ps1",
+    "uninstall.ps1",
+    "docs",
+    "demo"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="DSH AutoCAD toolkit">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12324a"/>
+      <stop offset="1" stop-color="#1f6f78"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)"/>
+  <path d="M16 46 L32 17 L48 46" fill="none" stroke="#f2f7fb" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M24 38 h16" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="32" cy="17" r="3.2" fill="#ffd166"/>
+  <path d="M18 50 h28" stroke="#9fe6d6" stroke-width="2.6" stroke-linecap="round"/>
+</svg>
