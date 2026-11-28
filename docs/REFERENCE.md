@@ -123,6 +123,22 @@ DSH agent
   `-LINETYPE` and `-DIMSTYLE` commands *do* prompt when the item already exists,
   which is a hang.
 
+### Process lifetime: what is resident, what is not
+
+* **The MCP server is resident.** `dsh-mcp-client` spawns
+  `autocad-workflow-server.py` as a `stdio` child when the session starts and
+  keeps it for the whole session; `failOnStartupError: false` means a failed
+  start only disables this tool set. It exits with DSH.
+* **AutoCAD is not.** The server attaches to the running `AutoCAD.Application`
+  instance on the first call (`GetActiveObject`) and starts `acad.exe` only when
+  asked (`autocad_app action=start`) or when no instance exists.
+* **State lives on disk.** Captures (`captures/`), approved baselines and
+  snapshots (`%LOCALAPPDATA%\dsh-autocad\{baselines,snapshots}`) and AutoLISP
+  scratch files survive a DSH restart.
+* **Rules and object reactors live inside AutoCAD.** They run in CAD's own event
+  loop and are armed per AutoCAD session; restarting AutoCAD loses them until
+  `autocad_watch action=start` runs again.
+
 ## Reading and editing what is already there
 
 `autocad_inspect` returns geometry, not just handles:

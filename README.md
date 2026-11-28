@@ -33,6 +33,14 @@
 
 它按 GB 习惯做事：机械/电气/工艺三专业图层、25 mm 装订边图框与 180×56 标题栏、52 个符号、端口到端口的正交连线，以及能被 `ATTEDIT` 和数据提取认出来的块属性。
 
+## 常驻吗？（进程模型）
+
+- **MCP 服务器：常驻**。`dsh-mcp-client` 在会话启动时把 `autocad-workflow-server.py` 作为 `stdio` 子进程拉起，整个会话期间后台常驻；`failOnStartupError: false` 表示起不来只是这组工具不可用，不影响 DSH 本身。DSH 退出/重启时结束。
+- **AutoCAD：不常驻**。工具被调用时才 `GetActiveObject` 挂到现有实例；没有实例时按需启动 `acad.exe`（或由你显式 `autocad_app action=start`），不会另开第二个窗口。
+- **状态落盘**：截图 `captures/`、已批准基线 `%LOCALAPPDATA%\dsh-autocad\baselines`、结构快照 `...\snapshots`、AutoLISP 临时文件 `...\dsh-autocad`，DSH 重启后仍在。
+- **watch 策略 / 对象反应器：挂在 AutoCAD 进程内**，跑 CAD 自己的事件循环，跟随 CAD 会话；AutoCAD 重启后要重新 `start`（每个 CAD 会话装一次）。
+- **关掉 DSH**：服务器进程结束，AutoCAD 和图纸保持原状。
+
 ## 环境要求
 
 | 依赖 | 说明 |
