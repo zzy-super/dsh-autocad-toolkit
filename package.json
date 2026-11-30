@@ -1,9 +1,9 @@
 {
   "name": "dsh-autocad-toolkit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "DeepSeek Harness plugin: drive AutoCAD 2025 with GB drafting standards — 18 MCP tools, 52 symbols, port routing, structural sentinel, BOM and PDF output.",
+  "description": "DeepSeek Harness plugin: drive AutoCAD 2025 with GB drafting standards 鈥?18 MCP tools, 52 symbols, port routing, structural sentinel, BOM and PDF output.",
   "icon": "./icon.svg",
   "license": "MIT",
   "author": "zzy-super",
@@ -36,7 +36,9 @@
     "verify.ps1",
     "uninstall.ps1",
     "docs",
-    "demo"
+    "demo",
+    "scripts",
+    "skills"
   ],
   "dsh": {
     "bundle": {

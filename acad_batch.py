@@ -30,8 +30,12 @@ def _find_accore():
         cand = os.path.join(os.path.dirname(acad), "accoreconsole.exe")
         if os.path.exists(cand):
             return cand
+    # Never hardcode a drive: this machine kept Autodesk on D:, the next one
+    # will not. Probe the env roots, then every fixed drive's Program Files.
     roots = [os.environ.get("ProgramFiles", ""), os.environ.get("ProgramW6432", ""),
-             os.environ.get("ProgramFiles(x86)", ""), r"D:\Program Files"]
+             os.environ.get("ProgramFiles(x86)", "")]
+    roots += [letter + ":\\Program Files" for letter in "CDEFGH"]
+    roots += [letter + ":\\Program Files (x86)" for letter in "CDEFGH"]
     for root in roots:
         if not root:
             continue

@@ -21,12 +21,30 @@ function Check($name, [bool] $ok, $detail = '') {
     else { Write-Host ("  FAIL  {0}{1}" -f $name, $(if ($detail) { "  ($detail)" } else { '' })) -ForegroundColor Red; $script:failed++ }
 }
 
+# Not a failure: a fresh checkout legitimately has no rendered patch and is not
+# registered in a profile yet. Counted separately so `verify.ps1` on a clean
+# clone (the first thing a new user runs) is not a wall of red.
+function Skip($name, $detail = '') {
+    Write-Host ("  SKIP  {0}{1}" -f $name, $(if ($detail) { "  ($detail)" } else { '' })) -ForegroundColor Yellow
+}
+
+# Native tools (python, node) write progress to stderr; with the global
+# `$ErrorActionPreference = 'Stop'` PowerShell turns the first stderr line into a
+# terminating error and aborts the whole check. Run them under 'Continue' and
+# return only the exit code.
+function Invoke-Native([scriptblock] $Call) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Call 2>&1 | Out-Null; return $LASTEXITCODE }
+    finally { $ErrorActionPreference = $prev }
+}
+
 Write-Host "repo: $RepoDir`n" -ForegroundColor Cyan
 
 # ------------------------------------------------------------------- files
 $required = @(
     'package.json', 'cordis.patch.yml.tmpl', 'autocad-workflow-server.py',
-    'acad_standards.py', 'acad_sentry.py', 'install.ps1', 'docs\REFERENCE.md'
+    'acad_standards.py', 'acad_sentry.py', 'install.ps1', 'docs\REFERENCE.md', 'scripts\standards-fetch-plan.py'
 )
 $missing = @($required | Where-Object { -not (Test-Path -LiteralPath (Join-Path $RepoDir $_)) })
 Check 'required files' ($missing.Count -eq 0) ($missing -join ', ')
@@ -40,10 +58,36 @@ $block = [regex]::Match($std, '(?s)SYMBOLS\s*=\s*\{(.*?)\nPORTS\s*=').Groups[1].
 $symCount = ([regex]::Matches($block, '"zh"\s*:\s*"')).Count
 Check 'symbol library' ($symCount -eq 52) "$symCount symbols"
 
+# ------------------------------------------------------- standards registry
+$regPath = Join-Path $RepoDir 'docs\standards.json'
+$skillFile = Join-Path $RepoDir 'skills\gb-standards-registry\SKILL.md'
+Check 'standards skill' (Test-Path -LiteralPath $skillFile) 'skills\gb-standards-registry\SKILL.md'
+if (Test-Path -LiteralPath $regPath) {
+    # -Encoding UTF8 matters: Windows PowerShell 5.1 otherwise reads the file as
+    # ANSI and the CJK titles turn into mojibake, which breaks ConvertFrom-Json.
+    try {
+        $reg = Get-Content -LiteralPath $regPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $today = (Get-Date).Date
+        $stale = @($reg.standards | Where-Object { $_.next_check -and ([datetime]$_.next_check) -lt $today })
+        Check 'standards registry' ($reg.standards.Count -gt 0) "$($reg.standards.Count) entries, verified $($reg.verified_at)"
+        $detail = if ($stale.Count) { 'overdue: ' + (($stale | ForEach-Object { $_.number }) -join ', ') } else { 'nothing overdue' }
+        Check 'standards fresh' ($stale.Count -eq 0) $detail
+    } catch {
+        Check 'standards registry' $false $_.Exception.Message
+    }
+} else {
+    Check 'standards registry' $false $regPath
+}
+
 # ------------------------------------------------------------- placeholders
 $patchPath = Join-Path $RepoDir 'cordis.patch.yml'
 $patched = if (Test-Path -LiteralPath $patchPath) { Get-Content -LiteralPath $patchPath -Raw } else { '' }
-Check 'paths rendered' ($patched -and -not ($patched -match '\{\{[A-Z_]+\}\}'))
+if ($patched) {
+    $left = [regex]::Matches($patched, '\{\{[A-Z_]+\}\}') | ForEach-Object { $_.Value } | Select-Object -Unique
+    Check 'paths rendered' ($left.Count -eq 0) ($(if ($left.Count) { 'unrendered: ' + ($left -join ', ') } else { 'no placeholders left' }))
+} else {
+    Skip 'paths rendered' 'cordis.patch.yml not rendered yet (install.ps1 writes it; gitignored)'
+}
 
 # ------------------------------------------------------------------ python
 $py = $env:DSH_ACAD_PYTHON
@@ -56,8 +100,8 @@ if (-not $py) {
 }
 Check 'python available' ([bool]$py) $py
 if ($py) {
-    & $py -c "import win32com.client" 2>$null
-    Check 'pywin32 importable' ($LASTEXITCODE -eq 0) 'needed for every COM tool'
+    $pyOk = Invoke-Native { & $py -c "import win32com.client" }
+    Check 'pywin32 importable' ($pyOk -eq 0) 'needed for every COM tool'
 }
 if ($patched -match "command:\s*'([^']+)'") {
     $patchPy = $Matches[1]
@@ -76,10 +120,30 @@ $profilePkg = Join-Path $dshHome (Join-Path 'profiles' (Join-Path $ProfileName '
 if (Test-Path -LiteralPath $profilePkg) {
     $pkg = Get-Content -LiteralPath $profilePkg -Raw | ConvertFrom-Json
     $bundles = @($pkg.dsh.profile.bundles) | Where-Object { $_ }
-    Check 'profile dependency' ([bool]$pkg.dependencies.$PackageName) $pkg.dependencies.$PackageName
-    Check 'profile bundle' ($bundles -contains $PackageName) ($bundles -join ', ')
+    if ($pkg.dependencies.$PackageName) {
+        Check 'profile dependency' $true $pkg.dependencies.$PackageName
+        Check 'profile bundle' ($bundles -contains $PackageName) ($bundles -join ', ')
+    } else {
+        Skip 'profile registration' "not installed in profile '$ProfileName' yet (install.ps1 registers it)"
+    }
 } else {
     Check 'profile package.json' $false $profilePkg
+}
+
+# ------------------------------------------------------------ drawing rules
+# The rulebook is executable now: 17 checks against acad_standards/acad_domain/acad_parts.
+if ($py) {
+    $rulesRc = Invoke-Native { & $py (Join-Path $RepoDir 'scripts\rules-check.py') }
+    Check 'drawing rules' ($rulesRc -eq 0) '17 machine-checkable rules'
+}
+
+# -------------------------------------------------------------------- audit
+# Fabrication guard: the registry may only contain current editions with an
+# official source and real dates. This is what keeps "no invented standards"
+# true over time, not a one-off cleanup.
+if ($py) {
+    $auditRc = Invoke-Native { & $py (Join-Path $RepoDir 'scripts\standards-check.py') --audit }
+    Check 'standards audit' ($auditRc -eq 0) 'current editions, official sources, no duplicates'
 }
 
 # -------------------------------------------------------------------- live

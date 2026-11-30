@@ -142,8 +142,12 @@ def _find_acad():
     env = os.environ.get("DSH_ACAD_EXE")
     if env:
         return env
+    # Never hardcode a drive: this machine kept Autodesk on D:, the next one
+    # will not. Probe the env roots, then every fixed drive's Program Files.
     roots = [os.environ.get("ProgramFiles", ""), os.environ.get("ProgramW6432", ""),
-             os.environ.get("ProgramFiles(x86)", ""), r"D:\Program Files"]
+             os.environ.get("ProgramFiles(x86)", "")]
+    roots += [letter + ":\\Program Files" for letter in "CDEFGH"]
+    roots += [letter + ":\\Program Files (x86)" for letter in "CDEFGH"]
     for root in roots:
         if not root:
             continue
@@ -633,9 +637,17 @@ TOOLS = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["list", "insert", "sheet"],
+                "action": {"type": "string", "enum": ["list", "insert", "part", "sheet"],
                            "default": "list"},
                 "name": {"type": "string", "description": "Symbol name for insert"},
+                "family": {"type": "string", "enum": ["bolt_hex", "nut_hex", "washer_flat"],
+                           "description": "action=part: standard-part family"},
+                "spec": {"type": "string", "description": "action=part: size, e.g. M10"},
+                "length": {"type": "number", "description": "action=part: bolt length in mm"},
+                "points": {"type": "array",
+                           "items": {"type": "array", "items": {"type": "number"}},
+                           "description": "action=part: [[x,y] or [x,y,rot], ...]; one block "
+                                          "definition is created and one INSERT is placed per point"},
                 "x": {"type": "number"},
                 "y": {"type": "number"},
                 "rot": {"type": "number", "default": 0.0, "description": "Rotation, degrees"},
@@ -2215,6 +2227,61 @@ def _setup(a):
                                a.get("sheet")), timeout=180)
 
 
+def _section(a):
+    """Fill a closed boundary with a hatch (剖面线) — GB/T 4457.5 / 4458.6.
+
+    The caller passes the handles of entities that form the boundary; we build a
+    selection array and call vla-AddHatch + vla-AppendOuterLoop. No command-line
+    prompts, so it cannot hang on a re-prompt.
+    """
+    handles = [str(h).strip() for h in (a.get("handles") or []) if str(h).strip()]
+    if not handles:
+        raise ToolError("section needs handles: the boundary entity handles "
+                        "(autocad_inspect detail=handles can list them)")
+    pattern = str(a.get("pattern") or "ANSI31")
+    scale = float(a.get("scale") or 1.0)
+    angle = float(a.get("angle") if a.get("angle") is not None else 0.0)
+    layer = str(a.get("layer") or "").strip()
+
+    def fmt(v):
+        return ("%.6f" % v).rstrip("0").rstrip(".")
+
+    hl = " ".join(_lisp_str(h) for h in handles)
+    ang = fmt(angle * math.pi / 180.0)
+    layer_clause = ""
+    if layer:
+        layer_clause = ("     (if (tblsearch \"LAYER\" " + _lisp_str(layer) + ") "
+                        "(vl-catch-all-apply (function (lambda () (vla-put-Layer dsh:h "
+                        + _lisp_str(layer) + "))))) ")
+    expr = (
+        "(progn (vl-load-com) "
+        " (setq dsh:hs (list " + hl + ")) "
+        " (setq dsh:objs (mapcar (function (lambda (h) (if (handent h) (vlax-ename->vla-object (handent h))))) dsh:hs)) "
+        " (if (vl-some (function null) dsh:objs) "
+        "   (error \"boundary handle not found\") "
+        "   (progn "
+        "     (setq dsh:arr (vlax-make-safearray vlax-vbObject (cons 0 (1- (length dsh:objs))))) "
+        "     (setq dsh:i 0) "
+        "     (foreach dsh:o dsh:objs (vlax-safearray-put-element dsh:arr dsh:i dsh:o) (setq dsh:i (1+ dsh:i))) "
+        "     (setq dsh:msp (vla-get-ModelSpace (vla-get-ActiveDocument (vlax-get-acad-object)))) "
+        "     (setq dsh:h (vla-AddHatch dsh:msp 0 " + _lisp_str(pattern) + " :vlax-true)) "
+        "     (vl-catch-all-apply (function (lambda () (vlax-put-property dsh:h 'PatternScale " + fmt(scale) + ")))) "
+        "     (if (vl-catch-all-error-p (vl-catch-all-apply (function (lambda () (vlax-put-property dsh:h 'Angle " + ang + "))))) "
+        "         (vl-catch-all-apply (function (lambda () (vlax-put-property dsh:h 'PatternAngle " + ang + ")))) ) "
+        + layer_clause +
+        "     (if (vl-catch-all-error-p (setq dsh:err (vl-catch-all-apply (function (lambda () (vla-AppendOuterLoop dsh:h dsh:arr)))))) "
+        "         (progn (vla-Delete dsh:h) (error (vl-catch-all-error-message dsh:err))) "
+        "         nil) "
+        "     (strcat \"handle=\" (vla-get-Handle dsh:h)))))"
+    )
+    if os.environ.get("DSH_SECTION_DEBUG"):
+        return expr
+    value = lisp(expr, timeout=30)
+    return ("剖面线已生成：" + value +
+            "（pattern=" + pattern + " scale=" + fmt(scale) + " angle=" + fmt(angle) +
+            (" layer=" + layer if layer else "") + "）")
+
+
 def _sheet(a):
     _need_domain()
     return lisp(DOM.sheet_lisp(a.get("size", "A3"),
@@ -2239,6 +2306,28 @@ def _symbol(a):
                 lines.append(c + " (" + str(len(groups[c])) + "):")
                 lines.append("  " + ", ".join(groups[c]))
         return "\n".join(lines) or "(empty)"
+    if act == "part":
+        try:
+            import acad_parts
+        except Exception as exc:  # noqa: BLE001
+            raise ToolError("acad_parts module missing: " + str(exc))
+        family = (a.get("family") or "").strip()
+        if family not in acad_parts.FAMILIES:
+            raise ToolError("family must be one of " + ", ".join(acad_parts.FAMILIES))
+        spec = (a.get("spec") or "M10").strip().upper()
+        pts = a.get("points") or []
+        if not pts:
+            pts = [[float(a.get("x", 0.0)), float(a.get("y", 0.0))]]
+        expr = acad_parts.insert_lisp(
+            family, spec, pts,
+            rot=float(a.get("rot", 0.0)),
+            scale=float(a.get("scale", 1.0)),
+            layer=(a.get("layer") or "标准件"),
+            length=(float(a["length"]) if a.get("length") is not None else None),
+        )
+        fam = acad_parts.FAMILIES[family]
+        return (fam["zh"] + " " + spec + " × " + str(len(pts)) + " 件（" + fam["std"] + "）\n"
+                + lisp(expr, timeout=60))
     if act == "insert":
         name = a.get("name")
         if not name:
@@ -3245,15 +3334,22 @@ TOOLS += [
         "description": (
             "Start a sheet the GB way. action=setup applies units, the discipline layer "
             "set, text and dimension styles and linetypes (idempotent - run it first); "
-            "action=sheet draws the frame and fills the title block; action=both does "
-            "setup then sheet."),
+            "action=sheet draws the frame, the title block and the first-angle projection "
+            "symbol; action=section fills a closed boundary with 剖面线 (hatch) given its "
+            "entity handles; action=both does setup then sheet."),
         "inputSchema": {
             "type": "object",
             "properties": {
-                "action": {"type": "string", "enum": ["setup", "sheet", "both"],
+                "action": {"type": "string", "enum": ["setup", "sheet", "section", "both"],
                            "default": "setup"},
                 "discipline": {"type": "string", "enum": ["mech", "elec", "process"]},
+                "handles": {"type": "array", "items": {"type": "string"},
+                            "description": "action=section: handles of the closed boundary"},
+                "pattern": {"type": "string", "default": "ANSI31",
+                            "description": "action=section: hatch pattern name"},
                 "scale": {"type": "number", "description": "Drawing scale denominator"},
+                "angle": {"type": "number", "description": "action=section: hatch angle in degrees"},
+                "layer": {"type": "string", "description": "action=section: put the hatch on this layer"},
                 "sheet": {"type": "string", "description": "A0-A4 for setup's plotting default"},
                 "size": {"type": "string", "description": "Frame size for action=sheet"},
                 "landscape": {"type": "boolean", "default": True},
@@ -3317,6 +3413,8 @@ def call_tool(name, a):
         act = (a.get("action") or "setup").strip()
         if act == "sheet":
             return _sheet(a)
+        if act == "section":
+            return _section(a)
         if act == "both":
             return _setup(a) + "\n" + _sheet(a)
         return _setup(a)
@@ -3392,6 +3490,27 @@ def _heartbeat():
         pass
 
 
+_STANDARDS_DAY = None
+
+
+def _standards_note():
+    """Once per local day: chain the standards registry into the first tool call."""
+    global _STANDARDS_DAY
+    import datetime as _dt
+    today = _dt.date.today()
+    if _STANDARDS_DAY == today:
+        return None
+    _STANDARDS_DAY = today
+    try:
+        try:
+            import standards_refresh as _sr
+        except Exception:  # noqa: BLE001 - older installs only ship the trigger
+            import standards_trigger as _sr
+        return _sr.on_first_call(today=today)
+    except Exception:  # noqa: BLE001 - bookkeeping must never break a CAD call
+        return None
+
+
 def send(obj):
     _heartbeat()
     sys.stdout.write(json.dumps(obj, ensure_ascii=False) + "\n")
@@ -3426,6 +3545,9 @@ def main():
             name = params.get("name")
             try:
                 result = call_tool(name, params.get("arguments") or {})
+                note = _standards_note()
+                if note:
+                    result = str(result) + "\n\n" + note
                 first = str(result).splitlines()[0].strip() if result else ""
                 if name == "autocad_capture" and os.path.exists(first):
                     # The full-resolution PNG stays on disk for the read-image

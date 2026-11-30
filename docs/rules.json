@@ -1,0 +1,669 @@
+{
+ "version": "0.1",
+ "generated_at": "2026-11-29",
+ "purpose": "从 docs/standards.json 的 217 条现行标准里提炼的可执行图面规则。每条带依据、代码现状与校验方式；数值未经条文核对的标“待核”，不冒充合规。",
+ "status_legend": {
+  "实现": "代码已按此值生成（可校验）",
+  "待改": "代码有该要素，但数值/做法与规则不符",
+  "无工具": "标准要求存在，但 18 个工具里没有对应能力",
+  "部分": "已有字段或符号，但覆盖不全",
+  "待核": "规则方向明确，具体数值尚未从条文读取"
+ },
+ "rules": [
+  {
+   "id": "R-FRAME-01",
+   "domain": "制图基础",
+   "title": "幅面尺寸 A0–A4",
+   "value": "1189×841 / 841×594 / 594×420 / 420×297 / 297×210",
+   "basis": [
+    "GB/T 14689-2008"
+   ],
+   "status": "实现",
+   "where": "acad_standards.py:121-125 SIZES",
+   "check": "sizes"
+  },
+  {
+   "id": "R-FRAME-02",
+   "domain": "制图基础",
+   "title": "图框边距（装订边 20、其余 5，A0/A1 可 25）",
+   "value": "20/5",
+   "basis": [
+    "GB/T 14689-2008"
+   ],
+   "status": "待核",
+   "where": "acad_standards.py 图框绘制",
+   "check": null
+  },
+  {
+   "id": "R-FRAME-03",
+   "domain": "制图基础",
+   "title": "第一角投影法符号",
+   "value": "应有投影符号（图框内）",
+   "basis": [
+    "GB/T 14692-2008"
+   ],
+   "status": "实现",
+   "where": "acad_domain.py sheet_lisp（梯形+两同心圆）",
+   "check": "projection_symbol"
+  },
+  {
+   "id": "R-TITLE-01",
+   "domain": "制图基础",
+   "title": "标题栏尺寸 180×56",
+   "value": "180×56 mm",
+   "basis": [
+    "GB/T 10609.1-2008"
+   ],
+   "status": "实现",
+   "where": "acad_standards.py:128 TITLE_W/H",
+   "check": "title_size"
+  },
+  {
+   "id": "R-TITLE-02",
+   "domain": "制图基础",
+   "title": "标题栏字段",
+   "value": "单位/图号/图名/设计/审核/批准/比例/材料",
+   "basis": [
+    "GB/T 10609.1-2008"
+   ],
+   "status": "实现",
+   "where": "acad_standards.py:145+ 字段表",
+   "check": null
+  },
+  {
+   "id": "R-TITLE-03",
+   "domain": "制图基础",
+   "title": "标题栏字高 6 mm",
+   "value": "应为 3.5 或 5（14691 系列）",
+   "basis": [
+    "GB/T 14691-1993",
+    "GB/T 10609.1-2008"
+   ],
+   "status": "实现",
+   "where": "acad_domain.py 5.0",
+   "check": "title_text_height"
+  },
+  {
+   "id": "R-DIM-01",
+   "domain": "制图基础",
+   "title": "尺寸数字字高",
+   "value": "3.5 或 5（不得 6）",
+   "basis": [
+    "GB/T 4458.4-2003",
+    "GB/T 14691-1993"
+   ],
+   "status": "实现",
+   "where": "acad_standards.py:102 DIMTXT=5.0",
+   "check": "dimtxt"
+  },
+  {
+   "id": "R-DIM-02",
+   "domain": "制图基础",
+   "title": "箭头长度",
+   "value": "3（约 3 mm）",
+   "basis": [
+    "GB/T 4458.4-2003"
+   ],
+   "status": "实现",
+   "where": "DIMASZ=3.0",
+   "check": "dimasz"
+  },
+  {
+   "id": "R-DIM-03",
+   "domain": "制图基础",
+   "title": "尺寸界线超出尺寸线 1.5",
+   "value": "1.5",
+   "basis": [
+    "GB/T 4458.4-2003"
+   ],
+   "status": "实现",
+   "where": "DIMEXE=1.5",
+   "check": "dimexe"
+  },
+  {
+   "id": "R-DIM-04",
+   "domain": "制图基础",
+   "title": "尺寸界线起点偏移 1.0",
+   "value": "1.0",
+   "basis": [
+    "GB/T 4458.4-2003"
+   ],
+   "status": "实现",
+   "where": "DIMEXO=1.0",
+   "check": "dimexo"
+  },
+  {
+   "id": "R-DIM-05",
+   "domain": "制图基础",
+   "title": "文字与尺寸线间距 1.0",
+   "value": "1.0",
+   "basis": [
+    "GB/T 4458.4-2003"
+   ],
+   "status": "实现",
+   "where": "DIMGAP=1.0",
+   "check": "dimgap"
+  },
+  {
+   "id": "R-DIM-06",
+   "domain": "制图基础",
+   "title": "小数位数 1",
+   "value": "1（整数尺寸不补零）",
+   "basis": [
+    "GB/T 4458.4-2003"
+   ],
+   "status": "实现",
+   "where": "DIMDEC=1, DIMZIN=8",
+   "check": "dimdec"
+  },
+  {
+   "id": "R-DIM-07",
+   "domain": "制图基础",
+   "title": "未注公差注记",
+   "value": "技术要求写「未注公差按 GB/T 1804-m」",
+   "basis": [
+    "GB/T 1804-2000"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-DIM-08",
+   "domain": "制图基础",
+   "title": "配合与公差注法",
+   "value": "H7/h6 等代号按 1800.1 注写",
+   "basis": [
+    "GB/T 1800.1-2020",
+    "GB/T 4458.5-2003"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-LINE-01",
+   "domain": "制图基础",
+   "title": "线宽系列",
+   "value": "0.13/0.18/0.25/0.35/0.5/0.7/1.0/1.4/2.0",
+   "basis": [
+    "GB/T 17450-1998"
+   ],
+   "status": "待核",
+   "where": "acad_standards.py:44-85 LAYERS 的 lineweight",
+   "check": null
+  },
+  {
+   "id": "R-LINE-02",
+   "domain": "制图基础",
+   "title": "粗实线:细实线 = 2:1",
+   "value": "2:1",
+   "basis": [
+    "GB/T 4457.4-2002"
+   ],
+   "status": "待核",
+   "where": "LAYERS",
+   "check": null
+  },
+  {
+   "id": "R-LAYER-01",
+   "domain": "制图基础",
+   "title": "图层命名/颜色/线型一一对应",
+   "value": "按 18229/14665 的 CAD 约定",
+   "basis": [
+    "GB/T 18229-2000",
+    "GB/T 14665-2012"
+   ],
+   "status": "实现",
+   "where": "acad_standards.py:45 LAYERS",
+   "check": "layer_count"
+  },
+  {
+   "id": "R-FONT-01",
+   "domain": "制图基础",
+   "title": "GB 工程字",
+   "value": "gbenor.shx + gbcbig 大字体，宽高比 1.0",
+   "basis": [
+    "GB/T 14691-1993"
+   ],
+   "status": "实现",
+   "where": "acad_standards.py:96 DSH_GB",
+   "check": "font"
+  },
+  {
+   "id": "R-TEXT-01",
+   "domain": "制图基础",
+   "title": "字高系列",
+   "value": "1.8/2.5/3.5/5/7/10/14/20",
+   "basis": [
+    "GB/T 14691-1993"
+   ],
+   "status": "实现",
+   "where": "多处 6.0",
+   "check": "text_series"
+  },
+  {
+   "id": "R-SURF-01",
+   "domain": "制图基础",
+   "title": "表面结构代号",
+   "value": "Ra 代号 + 加工纹理注写",
+   "basis": [
+    "GB/T 131-2006"
+   ],
+   "status": "无工具",
+   "where": "符号库有 roughness，无标注工具",
+   "check": null
+  },
+  {
+   "id": "R-WELD-01",
+   "domain": "制图基础",
+   "title": "焊缝符号标注",
+   "value": "符号 + 尺寸 + 尾部注记",
+   "basis": [
+    "GB/T 324-2008",
+    "GB/T 12212-2012"
+   ],
+   "status": "无工具",
+   "where": "符号库有 weld_fillet/weld_basic",
+   "check": null
+  },
+  {
+   "id": "R-SECT-01",
+   "domain": "制图基础",
+   "title": "剖面区域表示",
+   "value": "剖面线角度/间距按 4457.5",
+   "basis": [
+    "GB/T 4457.5-2013",
+    "GB/T 4458.6-2002"
+   ],
+   "status": "实现",
+   "where": "autocad_draw action=section（vla-AddHatch）",
+   "check": "hatch_tool"
+  },
+  {
+   "id": "R-CHAM-01",
+   "domain": "制图基础",
+   "title": "倒角/倒圆标注",
+   "value": "C1、R2 等（按 6403.4 尺寸系列）",
+   "basis": [
+    "GB/T 6403.4-2008"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-CBORE-01",
+   "domain": "制图基础",
+   "title": "中心孔标注",
+   "value": "中心孔代号 + 尺寸（画法按 4459.5）",
+   "basis": [
+    "GB/T 145-2001",
+    "GB/T 4459.5-1999"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-THREAD-01",
+   "domain": "制图基础",
+   "title": "螺纹收尾/退刀槽/倒角",
+   "value": "按 GB/T 3 的尺寸",
+   "basis": [
+    "GB/T 3-1997"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-THREAD-02",
+   "domain": "制图基础",
+   "title": "螺纹画法",
+   "value": "小径约 0.85d，粗牙/细牙标注",
+   "basis": [
+    "GB/T 4459.1-1995",
+    "GB/T 196-2025",
+    "GB/T 197-2018"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-SIMPL-01",
+   "domain": "制图基础",
+   "title": "简化表示法",
+   "value": "重复要素、省略剖面按 16675.1/.2",
+   "basis": [
+    "GB/T 16675.1-2012",
+    "GB/T 16675.2-2012"
+   ],
+   "status": "待核",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-MECH-01",
+   "domain": "机械",
+   "title": "符号库 52 个（13/21/18）",
+   "value": "机械 13 · 电气 21 · 工艺 18",
+   "basis": [
+    "企业标准（符号库）"
+   ],
+   "status": "实现",
+   "where": "acad_standards.py SYMBOLS",
+   "check": "symbol_count"
+  },
+  {
+   "id": "R-MECH-02",
+   "domain": "机械",
+   "title": "块名带内容哈希",
+   "value": "DSH_<BASE>_<sha1[:8]>",
+   "basis": [
+    "企业标准（改库不污染旧图）"
+   ],
+   "status": "实现",
+   "where": "acad_domain.py:212",
+   "check": null
+  },
+  {
+   "id": "R-MECH-03",
+   "domain": "机械",
+   "title": "端口到端口布线",
+   "value": "禁止手画连接线，必须走 autocad_connect",
+   "basis": [
+    "企业标准（可识别性）"
+   ],
+   "status": "实现",
+   "where": "acad_ops/router",
+   "check": null
+  },
+  {
+   "id": "R-MECH-04",
+   "domain": "机械",
+   "title": "紧固件字段",
+   "value": "规格×长度、性能等级 8.8/10.9、螺母等级",
+   "basis": [
+    "GB/T 5782-2025",
+    "GB/T 6170-2015",
+    "GB/T 3098.1-2010",
+    "GB/T 3098.2-2025"
+   ],
+   "status": "部分",
+   "where": "BOM 行靠人工填",
+   "check": null
+  },
+  {
+   "id": "R-MECH-05",
+   "domain": "机械",
+   "title": "压力容器数据表字段",
+   "value": "设计压力/温度、材料、焊缝系数、腐蚀裕量",
+   "basis": [
+    "GB/T 150.1-2024",
+    "GB/T 150.2-2024"
+   ],
+   "status": "部分",
+   "where": "设备表模板",
+   "check": null
+  },
+  {
+   "id": "R-MECH-06",
+   "domain": "机械",
+   "title": "容器类别与监检标记",
+   "value": "按 TSG 21 标类别、监检标记、设计使用年限",
+   "basis": [
+    "TSG 21-2016"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-MECH-07",
+   "domain": "机械",
+   "title": "封头型式与尺寸",
+   "value": "椭圆/碟形封头按 25198",
+   "basis": [
+    "GB/T 25198-2023"
+   ],
+   "status": "部分",
+   "where": "vessel 符号示意",
+   "check": null
+  },
+  {
+   "id": "R-MECH-08",
+   "domain": "机械",
+   "title": "焊接坡口与材料",
+   "value": "坡口按 985.1/.2；焊材按 5117/8110/5293/10045",
+   "basis": [
+    "GB/T 985.1-2008",
+    "GB/T 985.2-2008"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-PROC-01",
+   "domain": "工艺",
+   "title": "管道线型与交叉断开",
+   "value": "按 6567.2 画法",
+   "basis": [
+    "GB/T 6567.2-2008"
+   ],
+   "status": "部分",
+   "where": "autocad_connect 走正交路由",
+   "check": null
+  },
+  {
+   "id": "R-PROC-02",
+   "domain": "工艺",
+   "title": "七个阀门符号",
+   "value": "闸/截/球/蝶/止回/调节/安全",
+   "basis": [
+    "GB/T 6567.4-2008"
+   ],
+   "status": "实现",
+   "where": "SYMBOLS 工艺组",
+   "check": null
+  },
+  {
+   "id": "R-PROC-03",
+   "domain": "工艺",
+   "title": "设备位号与设备表",
+   "value": "V-101 / P-101 形式，设备表含位号/名称/数量",
+   "basis": [
+    "HG/T 20519-2009"
+   ],
+   "status": "实现",
+   "where": "autocad_table + symbol tag",
+   "check": null
+  },
+  {
+   "id": "R-PROC-04",
+   "domain": "工艺",
+   "title": "仪表字母代号",
+   "value": "功能字母 + 位号（TT/PT/FIC…）",
+   "basis": [
+    "HG/T 20505-2014"
+   ],
+   "status": "部分",
+   "where": "instrument 符号 4 个",
+   "check": null
+  },
+  {
+   "id": "R-PROC-05",
+   "domain": "工艺",
+   "title": "法兰选型字段",
+   "value": "PN/Class 系列、密封面代号",
+   "basis": [
+    "GB/T 9124.1-2019",
+    "GB/T 9124.2-2019",
+    "HG/T 20592-2009"
+   ],
+   "status": "部分",
+   "where": "BOM 行",
+   "check": null
+  },
+  {
+   "id": "R-PROC-06",
+   "domain": "工艺",
+   "title": "阀门参数字段",
+   "value": "公称压力、材料、连接形式、结构长度",
+   "basis": [
+    "GB/T 12224-2015",
+    "GB/T 12221-2025"
+   ],
+   "status": "部分",
+   "where": "BOM 行",
+   "check": null
+  },
+  {
+   "id": "R-PROC-07",
+   "domain": "工艺",
+   "title": "压力管道等级与检验",
+   "value": "按 20801 系列 + TSG 31 登记检验",
+   "basis": [
+    "GB/T 20801.1-2025",
+    "TSG 31-2025"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-ELEC-01",
+   "domain": "电气",
+   "title": "电气符号依据",
+   "value": "开关/保护按 4728.7，电能转换 4728.6，导体连接 4728.3",
+   "basis": [
+    "GB/T 4728.7-2022",
+    "GB/T 4728.6-2022",
+    "GB/T 4728.3-2018"
+   ],
+   "status": "实现",
+   "where": "SYMBOLS 电气组 21 个",
+   "check": null
+  },
+  {
+   "id": "R-ELEC-02",
+   "domain": "电气",
+   "title": "参照代号",
+   "value": "-K1 / -Q1 形式",
+   "basis": [
+    "GB/T 5094.1-2018",
+    "GB/T 5094.2-2018"
+   ],
+   "status": "部分",
+   "where": "tag 由调用方给",
+   "check": null
+  },
+  {
+   "id": "R-ELEC-03",
+   "domain": "电气",
+   "title": "端子与导体标识",
+   "value": "颜色/字母数字标识按 4026",
+   "basis": [
+    "GB/T 4026-2025"
+   ],
+   "status": "无工具",
+   "where": "—",
+   "check": null
+  },
+  {
+   "id": "R-ELEC-04",
+   "domain": "电气",
+   "title": "接地表示",
+   "value": "接地符号 + TN/TT/IT 系统注记",
+   "basis": [
+    "GB/T 4728.2-2018",
+    "GB/T 16895.1-2008",
+    "GB/T 50065-2011"
+   ],
+   "status": "部分",
+   "where": "ground_pe/ground_sig 符号",
+   "check": null
+  },
+  {
+   "id": "R-ELEC-05",
+   "domain": "电气",
+   "title": "低压电器参数字段",
+   "value": "断路器分断能力、接触器 AC-3、熔断器额定",
+   "basis": [
+    "GB/T 14048.1-2023",
+    "GB/T 14048.2-2020",
+    "GB/T 14048.4-2020",
+    "GB/T 13539.1-2015"
+   ],
+   "status": "部分",
+   "where": "BOM 行",
+   "check": null
+  },
+  {
+   "id": "R-ELEC-06",
+   "domain": "电气",
+   "title": "电缆与芯线标识",
+   "value": "型号/截面 + 芯线颜色编号",
+   "basis": [
+    "GB/T 12706.1-2020",
+    "GB/T 6995.1-2008"
+   ],
+   "status": "部分",
+   "where": "电缆表",
+   "check": null
+  },
+  {
+   "id": "R-GOV-01",
+   "domain": "治理",
+   "title": "台账只收现行版",
+   "value": "被代替/废止不入账；替代关系写 note",
+   "basis": [
+    "docs/standards.json policy"
+   ],
+   "status": "实现",
+   "where": "scripts/standards-check.py --audit",
+   "check": "audit_clean"
+  },
+  {
+   "id": "R-GOV-02",
+   "domain": "治理",
+   "title": "来源必须官方白名单",
+   "value": "openstd/std.samr/spc/ndls/csres/samr/mohurd",
+   "basis": [
+    "docs/standards.json policy"
+   ],
+   "status": "实现",
+   "where": "--audit 白名单",
+   "check": "audit_clean"
+  },
+  {
+   "id": "R-GOV-03",
+   "domain": "治理",
+   "title": "刷新按日历日、离线可续",
+   "value": "每天最多一次，离线写 offline_pending",
+   "basis": [
+    "standards_refresh.py"
+   ],
+   "status": "实现",
+   "where": "MCP 首次调用钩子",
+   "check": null
+  },
+  {
+   "id": "R-MECH-09",
+   "domain": "机械",
+   "title": "标准件封成块：一次定义、多次插入",
+   "value": "同一规格只建一个块定义（tblsearch 守卫），每次调用产生 N 个 INSERT + 属性（STD/SPEC/LEN/MAT）",
+   "basis": [
+    "GB/T 5782-2025",
+    "GB/T 6170-2015",
+    "GB/T 97.1-2002",
+    "企业标准（块复用）"
+   ],
+   "status": "实现",
+   "where": "acad_parts.py + autocad_symbol action=part",
+   "check": "part_block"
+  }
+ ]
+}

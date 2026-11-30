@@ -362,15 +362,26 @@ def sheet_lisp(size="A3", with_title=True, fields=None, landscape=True):
                 parts.append(" (entmake (list '(0 . \"TEXT\") '(8 . \"标题栏\") "
                              "(cons 7 (if (tblsearch \"STYLE\" \"DSH_GB\") \"DSH_GB\" \"Standard\"))"
                              " (cons 1 " + q(label) + ") (cons 10 " +
-                             P3(tx + cx + 1.2, ty + cy + ((ch - 6.6) if str(vals.get(key, "") or "") else ((ch - 6.0) / 2.0))) +
-                             ") (cons 40 6.0)))")
+                             P3(tx + cx + 1.2, ty + cy + ((ch - 5.6) if str(vals.get(key, "") or "") else ((ch - 5.0) / 2.0))) +
+                             ") (cons 40 5.0)))")
             val = str(vals.get(key, "") or "")
             if val:
                 parts.append(" (entmake (list '(0 . \"TEXT\") '(8 . \"标题栏\") "
                              "(cons 7 (if (tblsearch \"STYLE\" \"DSH_GB\") \"DSH_GB\" \"Standard\"))"
                              " (cons 1 " + q(val) + ") (cons 10 " +
-                             P3(tx + cx + 1.5, ty + cy + ((ch - 6.0 - vh) / 2.0 if label else (ch - vh) / 2.0)) +
+                             P3(tx + cx + 1.5, ty + cy + ((ch - 5.0 - vh) / 2.0 if label else (ch - vh) / 2.0)) +
                              ") (cons 40 " + f(vh) + ")))")
+        # 第一角投影法识别符号（GB/T 14692）：圆台侧视（梯形）+ 两个同心圆。
+        # 第一角的判据是“梯形窄端背向同心圆”，所以圆在右、窄端朝左。
+        mx, my = tx + 6.0, ty + TITLE_H + 8.0
+        parts.append(" (entmake (list '(0 . \"LWPOLYLINE\") '(100 . \"AcDbEntity\") "
+                     "'(100 . \"AcDbPolyline\") '(8 . \"图框\") (cons 90 4) (cons 70 1)"
+                     " (cons 10 " + P2(mx, my + 3.0) + ") (cons 10 " + P2(mx, my + 5.0) + ")"
+                     " (cons 10 " + P2(mx + 9.0, my + 8.0) + ") (cons 10 " + P2(mx + 9.0, my) + ")))")
+        parts.append(" (entmake (list '(0 . \"CIRCLE\") '(8 . \"图框\") (cons 10 " +
+                     P3(mx + 16.0, my + 4.0) + ") (cons 40 4.4)))")
+        parts.append(" (entmake (list '(0 . \"CIRCLE\") '(8 . \"图框\") (cons 10 " +
+                     P3(mx + 16.0, my + 4.0) + ") (cons 40 2.2)))")
     parts.append(" (princ))")
     return "\n".join(parts)
 

@@ -31,7 +31,7 @@ function Fail($m) { Write-Host "   FAIL $m" -ForegroundColor Red; exit 1 }
 function Get-FwdPath([string] $p) { ($p -replace '\\', '/') }
 
 # ------------------------------------------------------------------ 1. profile
-Write-Step "1/5 locating the DSH profile"
+Write-Step "1/6 locating the DSH profile"
 $dshHome = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
 if (-not $ProfileName) { $ProfileName = if ($env:DSH_PROFILE) { $env:DSH_PROFILE } else { 'desktop' } }
 $profilePkg = Join-Path $dshHome (Join-Path 'profiles' (Join-Path $ProfileName 'package.json'))
@@ -39,7 +39,7 @@ if (-not (Test-Path -LiteralPath $profilePkg)) { Fail "profile not found: $profi
 Write-Ok "profile: $(Split-Path $profilePkg -Parent)"
 
 # ------------------------------------------------------------------ 2. python
-Write-Step "2/5 resolving Python (needs pywin32 for COM)"
+Write-Step "2/6 resolving Python (needs pywin32 for COM)"
 $py = $null
 if ($Python) { $py = $Python }
 if (-not $py -and $env:DSH_ACAD_PYTHON) { $py = $env:DSH_ACAD_PYTHON }
@@ -60,7 +60,7 @@ else {
 }
 
 # --------------------------------------------------------------- 3. autocad
-Write-Step "3/5 resolving AutoCAD 2025"
+Write-Step "3/6 resolving AutoCAD 2025"
 $acad = $null
 if ($AcadExe) { $acad = $AcadExe }
 if (-not $acad -and $env:DSH_ACAD_EXE) { $acad = $env:DSH_ACAD_EXE }
@@ -80,7 +80,7 @@ if ($acad -and (Test-Path -LiteralPath $acad)) { Write-Ok "acad: $acad" }
 else { Write-Warn2 "acad.exe not found; set DSH_ACAD_EXE or pass -AcadExe before running the tools" }
 
 # ---------------------------------------------------------------- 4. render
-Write-Step "4/5 rendering paths"
+Write-Step "4/6 rendering paths"
 $template = Join-Path $RepoDir 'cordis.patch.yml.tmpl'
 $patched = Join-Path $RepoDir 'cordis.patch.yml'
 if (-not (Test-Path -LiteralPath $template)) { Fail "template missing: $template" }
@@ -89,14 +89,17 @@ $tokens = @{
     '{{PYTHON}}'      = $py
     '{{INSTALL_DIR}}' = $RepoDir
     '{{ACAD_EXE}}'    = if ($acad) { $acad } else { $env:DSH_ACAD_EXE }
+    # The profile name is per machine; the server uses it for its liveness
+    # marker, so a hardcoded "desktop" leaks the author's profile everywhere.
+    '{{PROFILE}}'     = $ProfileName
 }
 foreach ($k in $tokens.Keys) { $text = $text.Replace($k, [string] $tokens[$k]) }
 if ($text -match '\{\{[A-Z_]+\}\}') { Fail "unrendered placeholder left in $template" }
 if ($DryRun) { Write-Info2 "would write: $patched" }
 else { [IO.File]::WriteAllText($patched, $text, (New-Object Text.UTF8Encoding($false))); Write-Ok "wrote $patched" }
 
-# --------------------------------------------------------------- 5. profile
-Write-Step "5/5 registering the bundle in profile $ProfileName"
+# --------------------------------------------------------------- 5/6 profile
+Write-Step "5/6 registering the bundle in profile $ProfileName"
 $linkTarget = 'link:' + (Get-FwdPath $RepoDir)
 $pkg = Get-Content -LiteralPath $profilePkg -Raw | ConvertFrom-Json
 $deps = $pkg.dependencies
@@ -123,8 +126,29 @@ if ($DryRun) {
     Write-Ok "profile updated (backup: package.json.bak-$stamp)"
 }
 
+# ------------------------------------------------------------------ 6/6 skill
+Write-Step "6/6 installing the standards-registry skill"
+$dshHome = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
+$skillSrc = Join-Path $RepoDir 'skills\gb-standards-registry'
+$skillDst = Join-Path $dshHome 'skills\gb-standards-registry'
+if (Test-Path -LiteralPath $skillSrc) {
+    if ($DryRun) {
+        Write-Info2 "would copy $skillSrc -> $skillDst"
+    } else {
+        $skillsRoot = Split-Path $skillDst -Parent
+        New-Item -ItemType Directory -Force -Path $skillsRoot | Out-Null
+        if (Test-Path -LiteralPath $skillDst) {
+            $skillStamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+            Copy-Item -LiteralPath $skillDst -Destination "$skillDst.bak-$skillStamp" -Recurse -Force
+        }
+        Copy-Item -LiteralPath $skillSrc -Destination $skillDst -Recurse -Force
+        Write-Ok "skill installed: $skillDst"
+    }
+} else {
+    Write-Warn2 "skills\gb-standards-registry missing; skill step skipped"
+}
+
 Write-Host ""
-Write-Host "done. next:" -ForegroundColor Cyan
 Write-Host "  1. restart DeepSeek Harness (or reload the profile) so the bundle loads"
 Write-Host "  2. tools appear as mcp__autocadworkflow__* (autocad_app first, then autocad_draw)"
 Write-Host "  3. demo drawings live in demo\ (7 .dwg) - open one before editing"

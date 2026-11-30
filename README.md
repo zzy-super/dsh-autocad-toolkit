@@ -167,6 +167,7 @@ autocad_headless mode=write path=D:\dwg lisp="(progn ...)"   # 写副本，原�
 
 - 仓库版本 **1.0.0** = 本地插件 `@local/autocad-workflow` **6.7.0** 的打包版本
 - 打包时实测：18 个 MCP 工具、52 个符号（13/21/18）、7 套 demo 图纸、9 种判决、5 条内置规则
+- 标准依据与核验时间见 `docs/STANDARDS.md`（机器可读 `docs/standards.json`）；`python scripts/standards-check.py` 会在台账到期时返回非零
 
 ## 目录结构
 
@@ -181,7 +182,16 @@ dsh-autocad-toolkit/
 ├── cordis.patch.yml.tmpl        # 模板；install.ps1 渲染成 cordis.patch.yml
 ├── install.ps1 / verify.ps1 / uninstall.ps1
 ├── demo/                        # 7 套 demo 图纸（机械/电气/工艺/表格/XDATA）
-└── docs/REFERENCE.md            # 原始工程文档（英文，含实测数据）
+├── docs/REFERENCE.md            # 原始工程文档（英文，含实测数据）
+├── docs/STANDARDS.md            # 标准依据台账（核验时间 + 下次复核）
+├── docs/standards-backlog.md    # 未收录/不收的候选与原因
+├── docs/REFRESH-POLICY.md       # 刷新策略（T0–T3 分层与成本）
+├── docs/DRAWING-RULES.md        # 图面规则集（由 docs/rules.json 生成）
+├── docs/rules.json              # 规则数据：依据/值/现状/校验
+├── scripts/standards-check.py   # 台账过期自查 + --audit 结构审计
+├── scripts/standards-render.py  # 由 standards.json 生成 STANDARDS.md
+├── scripts/standards-fetch-plan.py # 双源页面 → 增量行（日更第一步）
+└── skills/gb-standards-registry # 标准维护技能（install.ps1 装到 ~/.dsh/skills）
 ```
 
 ## 已知限制
