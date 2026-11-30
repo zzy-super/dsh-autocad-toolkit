@@ -321,8 +321,11 @@ def setup_lisp(discipline="mech", scale=1.0, sheet=None, with_title=True):
     expr = "\n".join(parts)
 
     if sheet:
+        # sheet_lisp draws the frame at 1:1 mm; the drawing scale already went
+        # into DIMSCALE/text size above, so it must not be passed here (it is
+        # not a parameter - doing so raised TypeError for every setup call).
         expr = ("(progn " + expr + " " +
-                sheet_lisp(sheet, with_title=with_title, scale=scale) + ")")
+                sheet_lisp(sheet, with_title=with_title) + ")")
     return expr
 
 

@@ -2,7 +2,7 @@
   "schema": 2,
   "purpose": "Standards the toolkit draws or fills in, with the date each row was last verified. docs/STANDARDS.md is the human view; scripts/standards-check.py reports what is due.",
   "policy": "只收现行版：被代替、废止、“部分代替”的旧版都不入台账；替代关系写进 note。范围是“标准 + 法规”：GB/GB-T/HG/T/SH/T/NB/T 与市场监管总局的特种设备安全技术规范（TSG）同等对待，只要能核到官方发布页就收，不因“不是标准”而排除。",
-  "freshness": {"policy": "calendar-day", "last_refresh_at": "2026-11-29T19:22:01+08:00", "last_refresh_date": "2026-11-29", "last_scope": "targeted", "full_refresh_every_days": 90, "note": "按本地日历日节流：当天刷过就不再刷，过 0 点重置（不是滚动 24 小时）", "last_announcement": "日更双源 2026-11-29", "last_announcement_rows": 148, "last_feed_date": "2026-10-30", "last_checked_date": "2026-11-29", "offline_pending": false, "offline_at": null},
+  "freshness": {"policy": "calendar-day", "last_refresh_at": "2026-11-29T19:22:01+08:00", "last_refresh_date": "2026-11-29", "last_scope": "targeted", "full_refresh_every_days": 90, "note": "按本地日历日节流：当天刷过就不再刷，过 0 点重置（不是滚动 24 小时）", "last_announcement": "日更双源 2026-11-30", "last_announcement_rows": 117, "last_feed_date": "2026-10-30", "last_checked_date": "2026-11-30", "offline_pending": false, "offline_at": null},
   "verified_at": "2026-11-29",
   "generated_at": "2026-11-29T17:30:00+08:00",
   "review_interval_days": 365,
@@ -245,6 +245,7 @@
     {"date": "2026-11-29", "action": "公告针对性刷新", "note": "2026年第30号（508 项推荐性国标）：扫 141 行，命中 0 条（无交集，台账未改）"},
     {"date": "2026-11-29", "action": "公告针对性刷新（扫包）", "note": "2026 年第 25、26、27、28、29、30、31 号公告全部核过：25 号标准样品、26 号废止 4 项、27 号废止 GB/Z、28 号强制性国标、29 号外文版、30 号 508 项推荐性国标（读取截断，另以 8 个关键族的现行版反查兜底）、31 号 GB/Z 16 项。命中台账 0 条；另发现 GB/T 8163、12771 修订计划在推进，标为中变动。"},
     {"date": "2026-11-29", "action": "刷新标准库", "note": "scope=targeted：本轮复核完成，时间戳已更新（按日历日节流）"},
-    {"date": "2026-11-29", "action": "内置日更", "note": "日更：扫 148 行（spc48/openstd100），命中 0 条；新水位 2026-10-30"}
+    {"date": "2026-11-29", "action": "内置日更", "note": "日更：扫 148 行（spc48/openstd100），命中 0 条；新水位 2026-10-30"},
+    {"date": "2026-11-30", "action": "内置日更", "note": "日更：扫 117 行（spc17/openstd100），命中 1 条；新水位 2026-10-30"}
   ]
 }

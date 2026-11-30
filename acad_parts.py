@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 
 # ---------------------------------------------------------------- geometry
@@ -65,10 +66,12 @@ FAMILIES = {
 
 
 # ------------------------------------------------------------------ naming
-def block_id(family: str, spec: str, length: float | None = None) -> str:
+def block_id(family: str, spec: str, length: float | None = None,
+             show_attrs: bool = False) -> str:
     fam = FAMILIES[family]
     prims, _meta = fam["build"](spec, length or 1.0)
-    geom = json.dumps(prims, sort_keys=True, default=str)
+    geom = json.dumps({"prims": prims, "attrs": attr_offsets(family, spec, length),
+                       "show": bool(show_attrs)}, sort_keys=True, default=str)
     key = "|".join([f"{fam['std']}", spec.upper(), str(length or ""), geom])
     digest = hashlib.sha1(key.encode("utf-8")).hexdigest()[:8]
     base = re.sub(r"[^A-Za-z0-9]+", "_", fam["std"].replace("GB/T ", "GBT")).strip("_")
@@ -84,11 +87,28 @@ def _q(s: str) -> str:
 
 
 # ------------------------------------------------------------------- lisp
-def block_lisp(family: str, spec: str, length: float | None = None) -> str:
-    """Define the part block once; returns the block name as the LISP value."""
+def attr_offsets(family: str, spec: str, length: float | None = None):
+    """Block-space positions of the attribute stack (below the part)."""
+    fam = FAMILIES[family]
+    _prims, meta = fam["build"](spec, length or 1.0)
+    y = -(meta.get("size", 10.0) / 2.0 + 5.0)
+    out = []
+    for tag in fam["attrs"]:
+        y -= 3.0
+        out.append((tag, 0.0, y))
+    return out
+
+
+def block_lisp(family: str, spec: str, length: float | None = None,
+               show_attrs: bool = False) -> str:
+    """Define the part block once; returns the block name as the LISP value.
+
+    Attributes are metadata for BOM/attribute reads, so they are invisible by
+    default (ATTDEF flag 70=1); show_attrs=True draws them for demos.
+    """
     fam = FAMILIES[family]
     prims, _meta = fam["build"](spec, length or 1.0)
-    name = block_id(family, spec, length)
+    name = block_id(family, spec, length, show_attrs)
     parts = [
         "(progn",
         " (if (not (tblsearch \"BLOCK\" " + _q(name) + "))",
@@ -107,13 +127,12 @@ def block_lisp(family: str, spec: str, length: float | None = None) -> str:
             parts.append("   (entmake (list '(0 . \"CIRCLE\") (cons 8 \"0\") (cons 10 " +
                          _p3(prim[1]) + ") (cons 40 " + _f(prim[2]) + ")))")
     # attributes stacked below the part so they do not cover the geometry
-    y = -(_meta.get("size", 10.0) / 2.0 + 5.0)
-    for tag in fam["attrs"]:
-        y -= 3.0
+    for tag, dx, dy in attr_offsets(family, spec, length):
         parts.append("   (entmake (list '(0 . \"ATTDEF\") (cons 8 \"0\") "
                      "(cons 7 (if (tblsearch \"STYLE\" \"DSH_GB\") \"DSH_GB\" \"Standard\"))"
                      " (cons 1 " + _q(tag) + ") (cons 2 " + _q(tag) + ") (cons 3 " + _q(tag) + ")"
-                     " (cons 10 (list 0.0 " + _f(y) + " 0.0)) (cons 40 2.5) (cons 70 0)))")
+                     " (cons 10 (list " + _f(dx) + " " + _f(dy) + " 0.0)) (cons 40 2.5) (cons 70 "
+                     + ("0" if show_attrs else "1") + ")))")
     parts.append("   (entmake (list '(0 . \"ENDBLK\") '(100 . \"AcDbEntity\") "
                  "'(100 . \"AcDbBlockEnd\")))))")
     parts.append(" " + _q(name) + ")")
@@ -121,17 +140,18 @@ def block_lisp(family: str, spec: str, length: float | None = None) -> str:
 
 
 def insert_lisp(family: str, spec: str, points, rot: float = 0.0, scale: float = 1.0,
-                layer: str = "标准件", length: float | None = None) -> str:
+                layer: str = "标准件", length: float | None = None,
+                show_attrs: bool = False) -> str:
     """One block definition + N INSERTs (the whole point: draw once, insert many)."""
     fam = FAMILIES[family]
-    name = block_id(family, spec, length)
+    name = block_id(family, spec, length, show_attrs)
     attrs = {
         "STD": fam["std"],
         "SPEC": spec.upper(),
         "LEN": ("" if length is None else _f(length)),
         "MAT": "",
     }
-    parts = ["(progn", " (setq dsh:blk " + block_lisp(family, spec, length) + ")"]
+    parts = ["(progn", " (setq dsh:blk " + block_lisp(family, spec, length, show_attrs) + ")"]
     idx = 0
     for pt in points:
         x, y = float(pt[0]), float(pt[1])
@@ -142,12 +162,17 @@ def insert_lisp(family: str, spec: str, points, rot: float = 0.0, scale: float =
             " (cons 41 " + _f(scale) + ") (cons 42 " + _f(scale) + ") (cons 43 " + _f(scale) + ")"
             " (cons 50 " + _f(rot_pt * 3.141592653589793 / 180.0) + ") (cons 66 1)))"
         )
-        for tag in fam["attrs"]:
+        th = math.radians(rot_pt)
+        cos_t, sin_t = math.cos(th), math.sin(th)
+        for tag, dx, dy in attr_offsets(family, spec, length):
+            tx = x + (dx * cos_t - dy * sin_t) * scale
+            ty = y + (dx * sin_t + dy * cos_t) * scale
             parts.append(
                 " (entmake (list '(0 . \"ATTRIB\") (cons 8 " + _q(layer) + ")"
                 " (cons 7 (if (tblsearch \"STYLE\" \"DSH_GB\") \"DSH_GB\" \"Standard\"))"
                 " (cons 1 " + _q(attrs.get(tag, "")) + ") (cons 2 " + _q(tag) + ")"
-                " (cons 10 (list " + _f(x) + " " + _f(y) + " 0.0)) (cons 40 3.5) (cons 70 0)))"
+                " (cons 10 (list " + _f(tx) + " " + _f(ty) + " 0.0)) (cons 40 2.5)"
+                " (cons 50 " + _f(th) + ") (cons 70 " + ("0" if show_attrs else "1") + ")))"
             )
         parts.append(" (entmake (list '(0 . \"SEQEND\") (cons 8 " + _q(layer) + ")))")
         idx += 1

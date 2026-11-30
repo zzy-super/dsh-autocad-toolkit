@@ -648,6 +648,9 @@ TOOLS = [
                            "items": {"type": "array", "items": {"type": "number"}},
                            "description": "action=part: [[x,y] or [x,y,rot], ...]; one block "
                                           "definition is created and one INSERT is placed per point"},
+                "show_attrs": {"type": "boolean", "default": False,
+                               "description": "action=part: draw the attribute stack; metadata "
+                                              "(STD/SPEC/LEN/MAT) is always stored either way"},
                 "x": {"type": "number"},
                 "y": {"type": "number"},
                 "rot": {"type": "number", "default": 0.0, "description": "Rotation, degrees"},
@@ -2324,6 +2327,7 @@ def _symbol(a):
             scale=float(a.get("scale", 1.0)),
             layer=(a.get("layer") or "标准件"),
             length=(float(a["length"]) if a.get("length") is not None else None),
+            show_attrs=bool(a.get("show_attrs", False)),
         )
         fam = acad_parts.FAMILIES[family]
         return (fam["zh"] + " " + spec + " × " + str(len(pts)) + " 件（" + fam["std"] + "）\n"

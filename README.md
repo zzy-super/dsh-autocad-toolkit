@@ -74,6 +74,7 @@
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\verify.ps1        # 静态检查
 powershell -ExecutionPolicy Bypass -File .\verify.ps1 -Live  # 起一次 MCP 服务器，确认 18 个工具
+python scripts\l5-acceptance.py                              # L5：真画一张框 + 结构判决 + 出 PDF（需 AutoCAD 在跑）
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1     # 从 profile 移除（文件保留）
 ```
 
