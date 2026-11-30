@@ -16,3 +16,6 @@ out/
 .idea/
 Thumbs.db
 .DS_Store
+
+# AutoCAD writes its plot log next to the drawing it prints
+plot.log
